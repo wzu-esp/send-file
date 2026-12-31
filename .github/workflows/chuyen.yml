@@ -1,4 +1,4 @@
-name: Build Chuyen (Android, TV, Windows)
+name: Build Chuyen (Android & TV)
 
 on:
   push:
@@ -25,16 +25,21 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Tao project Android
+      - name: Tao project Android & nang SDK
         working-directory: chuyen
         run: |
           cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml
           flutter create . --project-name chuyen --platforms=android
           cp /tmp/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/compileSdk = .*/compileSdk = 36/' android/app/build.gradle.kts
             sed -i 's/minSdk = .*/minSdk = 24/' android/app/build.gradle.kts
+            sed -i 's/targetSdk = .*/targetSdk = 35/' android/app/build.gradle.kts
           elif [ -f android/app/build.gradle ]; then
+            sed -i 's/compileSdkVersion .*/compileSdkVersion 36/' android/app/build.gradle
+            sed -i 's/compileSdk .*/compileSdk 36/' android/app/build.gradle
             sed -i 's/minSdkVersion .*/minSdkVersion 24/' android/app/build.gradle
+            sed -i 's/targetSdkVersion .*/targetSdkVersion 35/' android/app/build.gradle
           fi
           flutter pub get
 
@@ -63,35 +68,3 @@ jobs:
         with:
           name: chuyen-android-tv-apk
           path: chuyen/dist/android-tv/*.apk
-
-  build-windows:
-    name: Windows Release
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Giai nen ma nguon
-        shell: pwsh
-        run: Expand-Archive -Path chuyen-flutter-src.zip -DestinationPath . -Force
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Build Windows Release
-        working-directory: chuyen
-        run: |
-          flutter create . --project-name chuyen --platforms=windows
-          flutter pub get
-          flutter build windows --release
-
-      - name: Dong goi Windows zip
-        shell: pwsh
-        working-directory: chuyen
-        run: Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "chuyen-windows-x64.zip"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: chuyen-windows-x64
-          path: chuyen/chuyen-windows-x64.zip
