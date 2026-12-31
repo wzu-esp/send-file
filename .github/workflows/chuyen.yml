@@ -31,6 +31,11 @@ jobs:
           cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml
           flutter create . --project-name chuyen --platforms=android
           cp /tmp/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/minSdk = .*/minSdk = 24/' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i 's/minSdkVersion .*/minSdkVersion 24/' android/app/build.gradle
+          fi
           flutter pub get
 
       - name: Build Phone APK (v7 & v8)
