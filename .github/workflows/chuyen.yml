@@ -1,3 +1,86 @@
+name: Build Chuyen (Android, TV, Windows)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    name: Android & TV APK (v7 + v8)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Giai nen ma nguon
+        run: unzip -o chuyen-flutter-src.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Tao project Android
+        working-directory: chuyen
+        run: |
+          cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml
+          flutter create . --project-name chuyen --platforms=android
+          cp /tmp/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          flutter pub get
+
+      - name: Build Phone APK (v7 & v8)
+        working-directory: chuyen
+        run: |
+          flutter build apk --release --target-platform=android-arm,android-arm64 --split-per-abi
+          mkdir -p dist/android-phone
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk dist/android-phone/chuyen-phone-v7a.apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist/android-phone/chuyen-phone-v8a.apk
+
+      - name: Build TV APK (v7 & v8)
+        working-directory: chuyen
+        run: |
+          flutter build apk --release --target-platform=android-arm,android-arm64 --split-per-abi --dart-define=TV_MODE=true
+          mkdir -p dist/android-tv
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk dist/android-tv/chuyen-tv-v7a.apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist/android-tv/chuyen-tv-v8a.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chuyen-android-phone-apk
+          path: chuyen/dist/android-phone/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chuyen-android-tv-apk
+          path: chuyen/dist/android-tv/*.apk
+
+  build-windows:
+    name: Windows Release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Giai nen ma nguon
+        shell: pwsh
+        run: Expand-Archive -Path chuyen-flutter-src.zip -DestinationPath . -Force
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build Windows Release
+        working-directory: chuyen
+        run: |
+          flutter create . --project-name chuyen --platforms=windows
+          flutter pub get
+          flutter build windows --release
+
       - name: Dong goi Windows zip
         shell: pwsh
         working-directory: chuyen
